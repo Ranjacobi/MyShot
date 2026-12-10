@@ -834,8 +834,9 @@ const Native = (() => {
   return { on, plugin };
 })();
 
-const APP_VERSION = '1.10.3';
+const APP_VERSION = '1.10.4';
 const CHANGELOG = [
+  ['1.10.4', _tx('תיקון יחידת הגרמים בשפות האחרות')],
   ['1.10.3', _tx('מזהה האפליקציה בהגדרות הפרטיות, לבקשות תמיכה ומחיקת נתונים')],
   ['1.10.2', _tx('קודי גישה שמפעילים את MyShot Plus בחינם לתקופה, למשל לבודקים של Google Play')],
   ['1.10.1', _tx('קישורים למדיניות הפרטיות ולתנאי השימוש בהגדרות, באודות ובמסך Plus')],
@@ -1491,6 +1492,8 @@ function offerLock() {
 /* ---------- MyShot Plus: a subscription through Google Play, managed by RevenueCat ----------
    Builds without the RevenueCat key (development builds from GitHub) keep every feature open. */
 const PLUS_ENT = 'plus';
+// grams: its own unit per language, because in Hebrew "ג׳" is also the short name of Tuesday
+const UNIT_G = () => ({ he: 'ג׳', en: 'g', ru: 'г', es: 'g', fr: 'g' })[LANG] || 'g';
 const copyText = t => new Promise(res => {
   const fallback = () => { try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; } };
   try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(() => res(true), () => res(fallback())); return; } } catch (e) {}
@@ -3085,7 +3088,7 @@ function periodHTML() {
   const cur = periodStats(addDays(end, -(len - 1)), end), prev = periodStats(addDays(end, -(2 * len - 1)), addDays(end, -len));
   const f = (v, d = 0, suf = '') => v == null ? '—' : `${new Intl.NumberFormat('he-IL', { maximumFractionDigits: d }).format(v)}${suf}`;
   const sy = q => q.sym ? `${_tx`${q.sym} (עוצמה ${nf1(q.sev)})`}` : '0';
-  const rows = [[T().doses, f(cur.inj), f(prev.inj)], [_tx('תופעות לוואי'), sy(cur), sy(prev)], [_tx('חלבון ביום'), f(cur.p, 0, _tx(' ג׳')), f(prev.p, 0, _tx(' ג׳'))], [_tx('סיבים ביום'), f(cur.fib, 0, _tx(' ג׳')), f(prev.fib, 0, _tx(' ג׳'))], [_tx('קלוריות ביום'), f(cur.kcal), f(prev.kcal)], [_tx('מים ביום'), f(cur.water, 1, _tx(' כוסות')), f(prev.water, 1, _tx(' כוסות'))], [_tx('משקל אחרון'), f(cur.wLast, 1, _tx(' ק״ג')), f(prev.wLast, 1, _tx(' ק״ג'))]];
+  const rows = [[T().doses, f(cur.inj), f(prev.inj)], [_tx('תופעות לוואי'), sy(cur), sy(prev)], [_tx('חלבון ביום'), f(cur.p, 0, (' ' + UNIT_G())), f(prev.p, 0, (' ' + UNIT_G()))], [_tx('סיבים ביום'), f(cur.fib, 0, (' ' + UNIT_G())), f(prev.fib, 0, (' ' + UNIT_G()))], [_tx('קלוריות ביום'), f(cur.kcal), f(prev.kcal)], [_tx('מים ביום'), f(cur.water, 1, _tx(' כוסות')), f(prev.water, 1, _tx(' כוסות'))], [_tx('משקל אחרון'), f(cur.wLast, 1, _tx(' ק״ג')), f(prev.wLast, 1, _tx(' ק״ג'))]];
   return `<h2 class="h-section">${_tx`תמונת מצב`}</h2><div class="chips" role="group" aria-label="${_tx`תקופה`}"><button class="chip" data-act="period" data-k="week" aria-pressed="${App.period === 'week'}">${_tx`7 הימים האחרונים`}</button><button class="chip" data-act="period" data-k="month" aria-pressed="${App.period === 'month'}">${_tx`30 הימים האחרונים`}</button></div>
   <div class="group mt"><div class="ptable"><div></div><div class="v">${_tx`התקופה`}</div><div class="v">${_tx`הקודמת`}</div>${rows.map(r => `<div>${r[0]}</div><div class="v">${r[1]}</div><div class="v">${r[2]}</div>`).join('')}</div></div>
   <p class="tiny muted mt">${_tx`הממוצעים מחושבים רק לפי ימים שבהם היה תיעוד.`}</p>
@@ -3226,7 +3229,7 @@ function viewFood() {
   const st = S.core.settings, ds = todayStr(), n = dayNutrition(ds);
   let h = banners() + pageTitle(_tx('תזונה')) + segsHTML('food', [['meals', _tx('ארוחות')], ['supps', _tx('תוספים')]], App.foodSeg);
   if (App.foodSeg === 'supps') return h + suppsBody();
-  h += `<h2 class="h-section">${_tx`היום`}</h2><div class="group">${nutBar(_tx('קלוריות'), n.kcal, +st.kcal, _tx('קק״ל'))}${nutBar(_tx('חלבון'), n.pTotal, +st.protein, _tx('ג׳'))}${nutBar(_tx('סיבים'), n.fib, +st.fiber, _tx('ג׳'), 1)}${nutBar(_tx('מים'), n.w, +st.water || 8, _tx('כוסות'))}</div>`;
+  h += `<h2 class="h-section">${_tx`היום`}</h2><div class="group">${nutBar(_tx('קלוריות'), n.kcal, +st.kcal, _tx('קק״ל'))}${nutBar(_tx('חלבון'), n.pTotal, +st.protein, UNIT_G())}${nutBar(_tx('סיבים'), n.fib, +st.fiber, UNIT_G(), 1)}${nutBar(_tx('מים'), n.w, +st.water || 8, _tx('כוסות'))}</div>`;
   if (!+st.kcal || !+st.protein || !+st.fiber) h += `<p class="tiny muted mt">${_tx`יעדים אישיים לקלוריות, לחלבון ולסיבים אפשר לקבוע בהגדרות, רצוי יחד עם דיאטנית.`}</p>`;
   h += `<div class="btn-row" style="margin-top:14px">${canOCR() ? `<button class="btn" data-act="log-meal" data-mode="photo">${_tx`${ICON.cam} צילום ארוחה`}</button>` : ''}<button class="btn${canOCR() ? ' secondary' : ''}" data-act="log-meal">${_tx`${ICON.plus} תיעוד ארוחה`}</button></div>`;
   const meals = foodDay(ds);
@@ -3242,7 +3245,7 @@ function viewFood() {
     const pg = +st.protein || 0, maxP = Math.max(pg, ...days.map(q => q.n.pTotal), 10) * 1.1;
     h += `<div class="chart-box"><div class="cyc" style="height:140px">${days.map(q => `<div class="col"><span class="n num">${q.n.pTotal ? Math.round(q.n.pTotal) : ''}</span><div class="bar ${pg && q.n.pTotal >= pg ? 'goal' : 's1'}" style="height:${q.n.pTotal ? Math.max(6, Math.round(q.n.pTotal / maxP * 104)) : 4}px"></div></div>`).join('')}</div><div class="cyc-l">${days.map(q => `<span>${DAYS_SHORT[q.d.getDay()]}</span>`).join('')}</div><p class="tiny muted" style="margin:8px 4px 2px">${_tx`גרמי חלבון בכל יום${pg ? `${_tx`. עמודה כהה: הגעתם ליעד (${pg} ג׳)`}` : ''}.`}</p></div>`;
     const fl = days.filter(q => q.n.meals), avg = k => fl.length ? fl.reduce((a, q) => a + q.n[k], 0) / fl.length : null;
-    h += `<dl class="stats"><div><dt>${_tx`קלוריות ביום`}</dt><dd class="num">${avg('kcal') == null ? '—' : Math.round(avg('kcal'))}</dd></div><div><dt>${_tx`חלבון ביום`}</dt><dd class="num">${_tx`${Math.round(logged.reduce((a, q) => a + q.n.pTotal, 0) / logged.length)} ג׳`}</dd></div><div><dt>${_tx`סיבים ביום`}</dt><dd class="num">${avg('fib') == null ? '—' : r1(avg('fib')) + _tx(' ג׳')}</dd></div></dl>`;
+    h += `<dl class="stats"><div><dt>${_tx`קלוריות ביום`}</dt><dd class="num">${avg('kcal') == null ? '—' : Math.round(avg('kcal'))}</dd></div><div><dt>${_tx`חלבון ביום`}</dt><dd class="num">${_tx`${Math.round(logged.reduce((a, q) => a + q.n.pTotal, 0) / logged.length)} ג׳`}</dd></div><div><dt>${_tx`סיבים ביום`}</dt><dd class="num">${avg('fib') == null ? '—' : r1(avg('fib')) + (' ' + UNIT_G())}</dd></div></dl>`;
   }
   const favs = S.core.favs || [];
   h += `<h2 class="h-section">${_tx`ארוחות ומתכונים שמורים`}</h2><div class="group">`;

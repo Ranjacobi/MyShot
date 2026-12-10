@@ -1282,6 +1282,25 @@ async def app_id_for_deletion_requests(b):
         await ctx.close()
 
 
+@test
+async def grams_are_not_tuesday_in_other_languages(b):
+    for lang, unit in [("en", " g"), ("ru", " г"), ("fr", " g")]:
+        ctx, page, errs = await open_app(b, "", pre="if (!localStorage.getItem('__lang')) { localStorage.setItem('mj-lang', '%s'); localStorage.setItem('__lang', '1'); localStorage.setItem('mj-plus-sim', 'plus'); }\n" % lang)
+        try:
+            await page.click('.tab[data-tab="food"]'); await tick(page, 2)
+            bars = await page.evaluate("Array.from(document.querySelectorAll('#app .nutbar, #app .nut-bar, #app .bar-row, #app .row')).map(e => e.textContent).join(' | ')")
+            txt = await page.inner_text('#app')
+            check("of 90" + unit if lang == "en" else unit in txt, f"{lang}: the protein bar has no grams unit")
+            check(" Tue" not in txt.split("Today")[1][:200] if lang == "en" and "Today" in txt else True, f"{lang}: grams still shown as Tuesday")
+            await page.click('.tab[data-tab="track"]'); await tick(page, 2)
+            t2 = await page.inner_text('#app')
+            bad = [w for w in {"en": ["Tue"], "ru": ["вт"], "fr": ["mar."]}[lang] if any(line.strip().endswith(w) and any(ch.isdigit() for ch in line) for line in t2.split("\n"))]
+            check(not bad, f"{lang}: the summary table shows grams as Tuesday: {bad}")
+            check(not errs, f"{lang}: JS errors: {errs}")
+        finally:
+            await ctx.close()
+
+
 # ---------------------------------------------------------------- runner
 
 async def main():

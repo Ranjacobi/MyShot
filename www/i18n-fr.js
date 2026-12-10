@@ -1405,5 +1405,6 @@ window.MYSHOT_FR = {
 "מזהה האפליקציה בהגדרות הפרטיות, לבקשות תמיכה ומחיקת נתונים": "L'identifiant de l'application dans les réglages de confidentialité, pour le support et les demandes de suppression",
 "מזהה האפליקציה": "Identifiant de l'application",
 "לפניות תמיכה ולבקשות למחיקת נתונים. אין בו שם או מייל.": "Pour le support et les demandes de suppression de données. Il ne contient ni nom ni e-mail.",
-"המזהה הועתק": "Identifiant copié"
+"המזהה הועתק": "Identifiant copié",
+"תיקון יחידת הגרמים בשפות האחרות": "Correction de l'unité des grammes dans les autres langues"
 };

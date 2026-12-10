@@ -1802,5 +1802,6 @@ window.MYSHOT_EN = {
 "מזהה האפליקציה בהגדרות הפרטיות, לבקשות תמיכה ומחיקת נתונים": "The app ID in the privacy settings, for support and data deletion requests",
 "מזהה האפליקציה": "App ID",
 "לפניות תמיכה ולבקשות למחיקת נתונים. אין בו שם או מייל.": "For support and data deletion requests. It contains no name or email.",
-"המזהה הועתק": "ID copied"
+"המזהה הועתק": "ID copied",
+"תיקון יחידת הגרמים בשפות האחרות": "Fixed the grams unit in other languages"
 };
