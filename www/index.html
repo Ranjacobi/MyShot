@@ -542,6 +542,8 @@ html.is-locked body>*:not(#lock){visibility:hidden}
 .plus-badge{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;background:#F7D64A;color:#18224F;font-size:11px;font-weight:700;vertical-align:middle}
 .plus-home{display:flex;align-items:center;gap:6px;margin:14px 0;padding:6px 6px 6px 0;border-radius:18px;background:var(--surface);border:1.5px solid var(--line)}.plus-home-main{flex:1;display:flex;align-items:center;gap:12px;background:none;border:0;color:var(--ink);font:inherit;text-align:start;padding:10px 12px;cursor:pointer}.plus-home-main span span{display:block;font-size:13px;color:var(--ink-2)}.plus-home-star{width:34px;height:34px;flex:none;border-radius:10px;background:#F7D64A;color:#18224F;display:inline-flex;align-items:center;justify-content:center}
 #toast{z-index:9000}
+.app-id{font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all}
+.legal-links{text-align:center;font-size:13px;margin:8px 0 0;color:var(--ink-2)}.legal-links .pw-link{padding:4px 2px;font-size:13px}
 #intro{position:fixed;inset:0;z-index:61;display:none;flex-direction:column;background:var(--paper);color:var(--ink)}#intro.open{display:flex}
 .in-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 0}.in-lang{flex-wrap:wrap;gap:6px}.in-lang .chip{min-height:30px;padding:3px 10px;font-size:13px}
 .in-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 28px}.in-art{width:190px;height:190px;margin-bottom:22px}.in-art svg{width:100%;height:100%}.in-logo{display:flex;align-items:center;justify-content:center;width:100%;height:100%}.in-logo svg{width:130px;height:130px}
@@ -832,8 +834,11 @@ const Native = (() => {
   return { on, plugin };
 })();
 
-const APP_VERSION = '1.10.0';
+const APP_VERSION = '1.10.3';
 const CHANGELOG = [
+  ['1.10.3', _tx('מזהה האפליקציה בהגדרות הפרטיות, לבקשות תמיכה ומחיקת נתונים')],
+  ['1.10.2', _tx('קודי גישה שמפעילים את MyShot Plus בחינם לתקופה, למשל לבודקים של Google Play')],
+  ['1.10.1', _tx('קישורים למדיניות הפרטיות ולתנאי השימוש בהגדרות, באודות ובמסך Plus')],
   ['1.10.0', _tx('סיור פתיחה שמסביר את האפליקציה ומסתיים ב-MyShot Plus, וקודי קופון להנחה')],
   ['1.9.1', _tx('מסך Plus חדש במסך מלא, Plus גלוי בהגדרות, בבית ובתכונות, ותצוגה מקדימה בגרסת פיתוח')],
   ['1.9.0', _tx('MyShot Plus: מנוי עם AI כלול, גיבוי אוטומטי, דוח לרופא ותובנות')],
@@ -899,6 +904,7 @@ function openAbout() {
     <p class="about-studio">ItRan Studios</p>
     <p class="tiny muted about-hint" id="about-hint">${_tx`יש כאן הפתעה קטנה. נסו להקיש על הטבעת.`}</p>
     <button class="chip" data-act="intro-replay" style="margin-top:10px">${_tx('סיור באפליקציה')}</button>
+    ${legalLinksHTML()}
   </div>`;
   Sheet.open(_tx('אודות'), body);
 }
@@ -1247,6 +1253,7 @@ function privacyPageHTML(bioOK) {
   h += '</div>';
   if (m === 'pin') h += _tx('<p class="tiny muted" style="margin-top:8px">שכחתם את הקוד? אין דרך לשחזר אותו בלי למחוק את נתוני האפליקציה, ולכן כדאי לשמור גיבוי.</p>');
   if (Native.on) { const r = remCfg(); h += `<h3 class="h-sub" style="margin-top:22px">${_tx`התראות`}</h3><div class="group"><div class="row"><div class="grow"><div class="row-title">${_tx`התראות דיסקרטיות`}</div><div class="row-sub">${r.discreet ? _tx('במסך הנעילה רק ״תזכורת מ-MyShot״, בלי שם התרופה או המינון') : _tx('ההתראות מציגות את שם התרופה, המינון והפרטים')}</div></div><button class="sw" role="switch" aria-checked="${!!r.discreet}" aria-label="${_tx`התראות דיסקרטיות`}" data-act="discreet-tog"></button></div></div>`; }
+  if (Native.on) h += `<h3 class="h-sub" style="margin-top:22px">${_tx('מזהה האפליקציה')}</h3><div class="group"><div class="row"><div class="grow"><div class="row-title app-id" dir="ltr">${esc(MyShotAI.user())}</div><div class="row-sub">${_tx('לפניות תמיכה ולבקשות למחיקת נתונים. אין בו שם או מייל.')}</div></div><button class="chip" data-act="copy-app-id">${_tx('העתקה')}</button></div></div>`;
   return h;
 }
 function openPinSheet(mode, done) {
@@ -1484,6 +1491,13 @@ function offerLock() {
 /* ---------- MyShot Plus: a subscription through Google Play, managed by RevenueCat ----------
    Builds without the RevenueCat key (development builds from GitHub) keep every feature open. */
 const PLUS_ENT = 'plus';
+const copyText = t => new Promise(res => {
+  const fallback = () => { try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; } };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(() => res(true), () => res(fallback())); return; } } catch (e) {}
+  res(fallback());
+});
+const LEGAL = () => ({ privacy: window.MYSHOT_PRIVACY_URL || 'https://ranjacobi.github.io/myshot-legal/privacy.html', terms: window.MYSHOT_TERMS_URL || 'https://ranjacobi.github.io/myshot-legal/terms.html' });
+const legalLinksHTML = () => `<p class="legal-links"><button class="pw-link" data-act="legal" data-k="privacy">${_tx('מדיניות פרטיות')}</button> · <button class="pw-link" data-act="legal" data-k="terms">${_tx('תנאי שימוש ומנוי')}</button></p>`;
 const deviceId = () => { try { let v = localStorage.getItem('mj-did'); if (!v) { v = 'dev-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); localStorage.setItem('mj-did', v); } return v; } catch (e) { return 'dev-anon'; } };
 const Plus = {
   ready: false, uid: '',
@@ -1589,15 +1603,16 @@ function paywallHTML(pkgs) {
         const cp = PW.coupon && PW.coupon.pkg === i ? `<span class="pw-plan-coupon">🏷️ ${esc(Coupons.phaseText(PW.coupon.option))}</span>` : '';
         return `<button class="pw-plan${on ? ' on' : ''}${cp ? ' has-coupon' : ''}" role="radio" aria-checked="${on}" data-act="pw-sel" data-i="${i}">${yr ? `<span class="pw-badge">${saving > 0 ? _tx`הכי משתלם · חיסכון ${saving}%` : _tx('הכי משתלם')}</span>` : ''}<span class="pw-radio" aria-hidden="true"></span><span class="pw-plan-main"><span class="pw-plan-name">${yr ? _tx('שנתי') : _tx('חודשי')}</span>${d && !cp ? `<span class="pw-plan-trial">${_tx`${d} ימי ניסיון חינם`}</span>` : ''}</span><span class="pw-plan-price">${esc(pr.priceString || '')}<small>${yr ? _tx('לשנה') : _tx('לחודש')}</small>${pm ? `<small class="pw-pm">${_tx`${pm} לחודש`}</small>` : ''}</span>${cp}</button>`;
       }).join('');
-  const withCoupon = !!(PW.coupon && PW.coupon.pkg === PW.sel);
-  const d = sel && !withCoupon ? pkgTrialDays(sel) : 0;
-  const couponBox = !pkgs || !pkgs.length ? '' : PW.coupon ? `<div class="pw-coupon on"><span>🏷️ <b>${esc(PW.coupon.code)}</b> · ${esc(PW.coupon.label)}</span><button class="pw-link" data-act="pw-coupon-x">${_tx('הסרה')}</button></div>`
+  const grantOn = !!(PW.coupon && PW.coupon.grant);
+  const withCoupon = !grantOn && !!(PW.coupon && PW.coupon.pkg === PW.sel);
+  const d = sel && !withCoupon && !grantOn ? pkgTrialDays(sel) : 0;
+  const couponBox = !pkgs || !pkgs.length ? '' : PW.coupon ? `<div class="pw-coupon on"><span>${PW.coupon.grant ? '🎁' : '🏷️'} <b>${esc(PW.coupon.code)}</b> · ${esc(PW.coupon.label)}</span><button class="pw-link" data-act="pw-coupon-x">${_tx('הסרה')}</button></div>`
     : PW.couponOpen ? `<div class="pw-coupon"><input id="pw-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" placeholder="${_tx('קוד קופון')}" value="${esc(PW.couponCode || '')}"><button class="btn secondary" data-act="pw-coupon-apply">${_tx('החלה')}</button></div>${PW.couponErr ? `<p class="pw-coupon-err" role="alert">${esc(PW.couponErr)}</p>` : ''}`
     : `<button class="pw-link pw-coupon-link" data-act="pw-coupon">${_tx('יש לי קוד קופון')}</button>`;
   const timeline = d ? `<div class="pw-tl"><h3>${_tx('איך עובד הניסיון החינמי')}</h3><ol><li><b>${_tx('היום')}</b><span>${_tx('גישה מלאה לכל מה שב-Plus')}</span></li><li><b>${_tx`יום ${Math.max(1, d - 2)}`}</b><span>${_tx('נזכיר לך שהניסיון עומד להסתיים')}</span></li><li><b>${_tx`יום ${d}`}</b><span>${_tx('החיוב מתחיל, אלא אם ביטלת לפני כן ב-Google Play')}</span></li></ol></div>` : '';
-  const terms = withCoupon ? _tx`עם הקופון: ${Coupons.phaseText(PW.coupon.option)}, ואחר כך ${pkgPrice(sel)} ${pkgIsYear(sel) ? _tx('לשנה') : _tx('לחודש')}. אפשר לבטל בכל רגע ב-Google Play.` : sel ? billingLine(sel) : '';
+  const terms = grantOn ? _tx('הקוד מפעיל את MyShot Plus בלי תשלום ובלי חידוש אוטומטי.') : withCoupon ? _tx`עם הקופון: ${Coupons.phaseText(PW.coupon.option)}, ואחר כך ${pkgPrice(sel)} ${pkgIsYear(sel) ? _tx('לשנה') : _tx('לחודש')}. אפשר לבטל בכל רגע ב-Google Play.` : sel ? billingLine(sel) : '';
   return paywallTopHTML() + `<div class="pw-scroll">` + paywallBodyHTML(why, pwListHTML, plans, couponBox, timeline) + `</div>
-  <div class="pw-foot">${sel ? `<button class="btn pw-cta" data-act="pw-buy">${withCoupon ? _tx('להצטרף עם הקופון') : d ? _tx('להתחיל ניסיון חינם') : _tx('להצטרף ל-MyShot Plus')}</button><p class="pw-terms">${esc(terms)}</p>` : ''}</div>`;
+  <div class="pw-foot">${sel || grantOn ? `<button class="btn pw-cta" data-act="pw-buy">${grantOn ? _tx('להפעיל את הקוד') : withCoupon ? _tx('להצטרף עם הקופון') : d ? _tx('להתחיל ניסיון חינם') : _tx('להצטרף ל-MyShot Plus')}</button><p class="pw-terms">${esc(terms)}</p>` : ''}${legalLinksHTML()}</div>`;
 
 }
 function paywallBodyHTML(why, list, plans, couponBox, timeline) {
@@ -1704,16 +1719,21 @@ const Coupons = {
   async check(raw) {
     const code = this.norm(raw);
     if (!/^[A-Z0-9_-]{3,32}$/.test(code)) return { ok: false, reason: 'invalid' };
+    if (!MyShotAI.url() && !Plus.billing() && code === 'DEMOPLUS') return { ok: true, code, grant: true, days: 30, label: _tx('קוד לדוגמה: חודש MyShot Plus בחינם'), demo: true };
     if (!MyShotAI.url()) return !Plus.billing() && code === 'DEMO20' ? { ok: true, code, offer: 'c20', plan: 'yearly', label: _tx('קוד לדוגמה: 20% הנחה בשנה הראשונה'), demo: true } : { ok: false, reason: 'no_server' };
     try {
       const r = await aiPost(MyShotAI.url() + '/v1/coupon/check', { 'content-type': 'application/json', 'x-myshot-user': MyShotAI.user() }, { code });
       const d = (r && r.data) || {};
-      return d.ok ? { ok: true, code, offer: String(d.offer || ''), plan: d.plan || 'any', label: String(d.label || '') } : { ok: false, reason: d.reason || 'invalid' };
+      return d.ok ? { ok: true, code, grant: !!d.grant, days: +d.days || 0, offer: String(d.offer || ''), plan: d.plan || 'any', label: String(d.label || '') } : { ok: false, reason: d.reason || 'invalid' };
     } catch (e) { return { ok: false, reason: 'network' }; }
+  },
+  async grant(code) {
+    try { const r = await aiPost(MyShotAI.url() + '/v1/coupon/redeem', { 'content-type': 'application/json', 'x-myshot-user': MyShotAI.user() }, { code }); const d = (r && r.data) || {}; return d.ok ? { ok: true } : { ok: false, reason: d.reason || 'grant_failed' }; }
+    catch (e) { return { ok: false, reason: 'network' }; }
   },
   redeem(code) { if (MyShotAI.url()) aiPost(MyShotAI.url() + '/v1/coupon/redeem', { 'content-type': 'application/json', 'x-myshot-user': MyShotAI.user() }, { code }).catch(() => {}); },
   why(reason) {
-    return ({ expired: _tx('תוקף הקופון הסתיים.'), used: _tx('כבר השתמשת בקופון הזה.'), exhausted: _tx('הקופון הזה כבר נוצל עד הסוף.'), inactive: _tx('הקופון הזה לא פעיל.'), network: _tx('אין חיבור לאינטרנט. נסו שוב.'), unavailable: _tx('הקופון לא זמין כרגע בגרסה הזו.'), no_server: _tx('קופונים יפעלו אחרי שיוגדר שרת MyShot.') })[reason] || _tx('הקוד לא נמצא. בדקו אותו ונסו שוב.');
+    return ({ expired: _tx('תוקף הקופון הסתיים.'), used: _tx('כבר השתמשת בקופון הזה.'), exhausted: _tx('הקופון הזה כבר נוצל עד הסוף.'), inactive: _tx('הקופון הזה לא פעיל.'), network: _tx('אין חיבור לאינטרנט. נסו שוב.'), unavailable: _tx('הקופון לא זמין כרגע בגרסה הזו.'), no_server: _tx('קופונים יפעלו אחרי שיוגדר שרת MyShot.'), grant_failed: _tx('לא הצלחנו להפעיל את הקוד. נסו שוב בעוד רגע.') })[reason] || _tx('הקוד לא נמצא. בדקו אותו ונסו שוב.');
   },
   option(pkg, offer) { const opts = (pkg && pkg.product && pkg.product.subscriptionOptions) || []; return opts.find(o => !o.isBasePlan && (String(o.id || '').split(':')[1] === offer || (o.tags || []).includes(offer))) || null; },
   demoOption(pkg) { const pr = (pkg && pkg.product) || {}; return { id: 'yearly:c20', tags: ['c20'], pricingPhases: [{ price: { formatted: fmtMoney((pr.price || 99) * 0.8, pr.currencyCode), amountMicros: Math.round((pr.price || 99) * 0.8e6) }, billingPeriod: { iso8601: 'P1Y' }, billingCycleCount: 1 }, { price: { formatted: pr.priceString || '' } }] }; },
@@ -4240,6 +4260,7 @@ function openSettings() {
     <div class="group" style="margin-top:14px"><div class="row col"><span class="row-title">${_tx`מראה`}</span><div class="chips" role="group" aria-label="${_tx`מראה`}"><button class="chip" data-pick="theme" data-val="auto" aria-pressed="${F.theme === 'auto'}">${_tx`לפי המכשיר`}</button><button class="chip" data-pick="theme" data-val="light" aria-pressed="${F.theme === 'light'}">${_tx`בהיר`}</button><button class="chip" data-pick="theme" data-val="dark" aria-pressed="${F.theme === 'dark'}">${_tx`כהה`}</button></div></div></div>
     <div class="group" style="margin-top:14px"><div class="row col"><span class="row-title">שפה · Language</span><div class="chips" role="group" aria-label="שפה · Language">${LANG_CHIPS()}</div></div></div>
     <p class="disclaimer" style="margin-top:20px">${_tx`המידע באפליקציה כללי ואינו מחליף ייעוץ רפואי.`}</p>
+    ${legalLinksHTML()}
     <button class="credit-line" data-act="about">${_tx`MyShot · גרסה ${APP_VERSION} · פותח על ידי רן יעקבי`}</button>`;
   Sheet.open(_tx('הגדרות'), body, '', () => { F.onChange = g2 => { if (g2 === 'theme') setTheme(F.theme); }; });
 }
@@ -5102,12 +5123,15 @@ document.addEventListener('click', e => {
     case 'plus-open': openPaywall(d.f || ''); break;
     case 'pw-sel': PW.sel = +d.i; PW.keepScroll = true; Paywall.show(paywallHTML(PW.pkgs)); break;
     case 'pw-close': Paywall.close(); break;
+    case 'copy-app-id': copyText(MyShotAI.user()).then(ok => toast(ok ? _tx('המזהה הועתק') : MyShotAI.user())); break;
+    case 'legal': { const u = LEGAL()[d.k]; if (u) { Lock.away(); window.open(u, '_blank'); } break; }
     case 'pw-coupon': PW.couponOpen = true; PW.couponErr = ''; PW.keepScroll = true; Paywall.show(paywallHTML(PW.pkgs)); setTimeout(() => { const el = $('#pw-code'); if (el) el.focus(); }, 50); break;
     case 'pw-coupon-x': PW.coupon = null; PW.keepScroll = true; Paywall.show(paywallHTML(PW.pkgs)); break;
     case 'pw-coupon-apply': { const el = $('#pw-code'), code = el ? el.value : ''; a.disabled = true;
       Coupons.check(code).then(res => {
         PW.couponCode = code; PW.keepScroll = true;
         if (!res.ok) { PW.couponErr = Coupons.why(res.reason); Paywall.show(paywallHTML(PW.pkgs)); return; }
+        if (res.grant) { PW.coupon = { code: res.code, label: res.label, grant: true, days: res.days, demo: !!res.demo }; PW.couponOpen = false; PW.couponErr = ''; Paywall.show(paywallHTML(PW.pkgs)); return; }
         const idx = res.plan === 'monthly' ? PW.pkgs.findIndex(x => x.packageType === 'MONTHLY') : res.plan === 'yearly' ? PW.pkgs.findIndex(pkgIsYear) : PW.sel;
         const pkg = PW.pkgs[idx], opt = res.demo ? Coupons.demoOption(pkg) : Coupons.option(pkg, res.offer);
         if (!opt) { PW.couponErr = Coupons.why('unavailable'); Paywall.show(paywallHTML(PW.pkgs)); return; }
@@ -5118,7 +5142,16 @@ document.addEventListener('click', e => {
     case 'in-prev': Intro.prev(); break;
     case 'in-skip': Intro.toPlus(); break;
     case 'intro-replay': Sheet.close(); setTimeout(() => Intro.open({ replay: true }), 250); break;
-    case 'pw-buy': { const pk = PW.pkgs[PW.sel]; if (!pk) break;
+    case 'pw-buy': { if (PW.coupon && PW.coupon.grant) { const g = PW.coupon;
+        if (g.demo || !Plus.billing()) { Plus.setSim('plus'); App.render(); Paywall.show(plusWelcomeHTML()); break; }
+        a.disabled = true;
+        Coupons.grant(g.code).then(async res => {
+          a.disabled = false;
+          if (!res.ok) { PW.couponErr = Coupons.why(res.reason); PW.coupon = null; PW.couponOpen = true; PW.couponCode = g.code; Paywall.show(paywallHTML(PW.pkgs)); return; }
+          let st = await Plus.refresh(); if (!st.active) { await new Promise(r => setTimeout(r, 1500)); st = await Plus.refresh(); }
+          if (st.active) { AIKeys.setup(); App.render(); Paywall.show(plusWelcomeHTML()); } else toast(_tx('הקוד הופעל. המנוי יתעדכן בעוד רגע.'));
+        }); break; }
+      const pk = PW.pkgs[PW.sel]; if (!pk) break;
       const cpn = PW.coupon && PW.coupon.pkg === PW.sel ? PW.coupon : null;
       if (cpn && Plus.billing()) { a.disabled = true; Plus.buyOption(cpn.option).then(st => { a.disabled = false; if (st && st.active) { Coupons.redeem(cpn.code); AIKeys.setup(); App.render(); Paywall.show(plusWelcomeHTML()); } }).catch(() => { a.disabled = false; toast(_tx('הרכישה לא הושלמה. נסו שוב.'), 'alert'); }); break; }
       if (!Plus.billing()) { confirmBox(_tx('זו גרסת פיתוח, ואין בה רכישה אמיתית. לדמות מנוי כדי לראות איך זה נראה?'), _tx('לדמות מנוי'), false).then(ok => { if (!ok) return; Plus.setSim('plus', pkgTrialDays(pk)); Paywall.show(plusWelcomeHTML()); App.render(); }); break; }

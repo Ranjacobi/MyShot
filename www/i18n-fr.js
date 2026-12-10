@@ -1392,5 +1392,18 @@ window.MYSHOT_FR = {
 "ל-{0} השנים הראשונות": "les {0} premières années",
 "לחודש הראשון": "le premier mois",
 "ל-{0} החודשים הראשונים": "les {0} premiers mois",
-"חינם {0}": "gratuit {0}"
+"חינם {0}": "gratuit {0}",
+"קישורים למדיניות הפרטיות ולתנאי השימוש בהגדרות, באודות ובמסך Plus": "Liens vers la politique de confidentialité et les conditions dans les Réglages, À propos et l'écran Plus",
+"מדיניות פרטיות": "Politique de confidentialité",
+"תנאי שימוש ומנוי": "Conditions d'utilisation et d'abonnement",
+"קודי גישה שמפעילים את MyShot Plus בחינם לתקופה, למשל לבודקים של Google Play": "Des codes d'accès qui activent MyShot Plus gratuitement pour une période, par exemple pour les vérificateurs de Google Play",
+"קוד לדוגמה: חודש MyShot Plus בחינם": "Code exemple : un mois de MyShot Plus offert",
+"לא הצלחנו להפעיל את הקוד. נסו שוב בעוד רגע.": "Impossible d'activer le code. Réessayez dans un instant.",
+"הקוד מפעיל את MyShot Plus בלי תשלום ובלי חידוש אוטומטי.": "Ce code active MyShot Plus sans paiement et sans renouvellement automatique.",
+"להפעיל את הקוד": "Activer le code",
+"הקוד הופעל. המנוי יתעדכן בעוד רגע.": "Code activé. Votre abonnement sera mis à jour dans un instant.",
+"מזהה האפליקציה בהגדרות הפרטיות, לבקשות תמיכה ומחיקת נתונים": "L'identifiant de l'application dans les réglages de confidentialité, pour le support et les demandes de suppression",
+"מזהה האפליקציה": "Identifiant de l'application",
+"לפניות תמיכה ולבקשות למחיקת נתונים. אין בו שם או מייל.": "Pour le support et les demandes de suppression de données. Il ne contient ni nom ni e-mail.",
+"המזהה הועתק": "Identifiant copié"
 };

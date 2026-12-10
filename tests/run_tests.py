@@ -1205,6 +1205,83 @@ async def coupon_demo_in_a_development_build(b):
         await ctx.close()
 
 
+@test
+async def privacy_and_terms_links_in_the_app(b):
+    ctx, page, errs = await open_app(b, "window.__opened = []; window.open = u => { window.__opened.push(u); return null; };")
+    try:
+        await page.click('[data-act="settings"]'); await tick(page, 2)
+        await page.click('#sheet [data-act="legal"][data-k="privacy"]'); await tick(page, 1)
+        await page.click('#sheet [data-act="legal"][data-k="terms"]'); await tick(page, 1)
+        check(await page.evaluate("__opened") == ["https://ranjacobi.github.io/myshot-legal/privacy.html", "https://ranjacobi.github.io/myshot-legal/terms.html"], f"settings links: {await page.evaluate('__opened')}")
+        await page.click('#sheet .plus-card'); await tick(page, 3)
+        check(await page.locator('#paywall [data-act="legal"]').count() == 2, "the Plus screen has no privacy and terms links")
+        await page.click('#paywall [data-act="pw-close"]'); await tick(page, 2)
+        await page.click('.tab[data-tab="more"]'); await tick(page, 2); await page.click('[data-act="about"]'); await tick(page, 2)
+        check(await page.locator('#sheet [data-act="legal"]').count() == 2, "About has no privacy and terms links")
+        check(not errs, f"JS errors: {errs}")
+    finally:
+        await ctx.close()
+
+
+@test
+async def access_code_turns_on_plus(b):
+    calls = []
+
+    async def coupons(route):
+        r = route.request; body = json.loads(r.post_data or '{}'); calls.append(r.url.split('/v1/')[1] + ':' + str(body.get("code")))
+        if r.url.endswith('/v1/coupon/check'):
+            return await route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "grant": True, "days": 30, "label": "MyShot Plus לבדיקה"}))
+        await route.fulfill(status=200, content_type="application/json", body='{"ok":true}')
+    ctx, page, errs = await open_app(b, HTTP + PURCHASES + "window.MYSHOT_AI_URL = 'https://ai.example.test';", routes=[("https://ai.example.test/**", coupons)])
+    try:
+        await tick(page, 4)
+        await page.click('[data-act="settings"]'); await tick(page, 2)
+        await page.click('#sheet .plus-card'); await tick(page, 3)
+        await page.click('#paywall [data-act="pw-coupon"]'); await tick(page, 1)
+        await page.fill('#pw-code', 'playreview'); await page.click('#paywall [data-act="pw-coupon-apply"]'); await settle(page, 0.3, 4)
+        check("🎁" in await page.inner_text('#paywall .pw-coupon.on') and "להפעיל את הקוד" in await page.inner_text('#paywall [data-act="pw-buy"]'), "a free-access code is not shown as one")
+        check("בלי תשלום ובלי חידוש אוטומטי" in await page.inner_text('#paywall .pw-terms') and await page.locator('#paywall .pw-tl').count() == 0, "the line under the button does not say it is free")
+        await page.evaluate("__rc.active = true")    # what RevenueCat reports once the server granted the entitlement
+        await page.click('#paywall [data-act="pw-buy"]'); await settle(page, 0.5, 8)
+        check("coupon/redeem:PLAYREVIEW" in calls, f"the code was not redeemed on the server: {calls}")
+        check(not any(c.startswith('buy:') or c.startswith('option:') for c in await page.evaluate("__rc.calls")), "activating a code started a purchase")
+        check("ברוכים הבאים ל-MyShot Plus" in await page.inner_text("#paywall"), "no welcome after activating the code")
+        check(not errs, f"JS errors: {errs}")
+    finally:
+        await ctx.close()
+
+
+@test
+async def access_code_demo_in_a_development_build(b):
+    ctx, page, errs = await open_app(b)
+    try:
+        await page.click('[data-act="settings"]'); await tick(page, 2)
+        await page.click('#sheet .plus-card'); await tick(page, 3)
+        await page.click('#paywall [data-act="pw-coupon"]'); await tick(page, 1)
+        await page.fill('#pw-code', 'demoplus'); await page.click('#paywall [data-act="pw-coupon-apply"]'); await tick(page, 2)
+        await page.click('#paywall [data-act="pw-buy"]'); await tick(page, 3)
+        check("ברוכים הבאים ל-MyShot Plus" in await page.inner_text("#paywall") and await page.evaluate("localStorage.getItem('mj-plus-sim')") == "plus", "the demo access code did not simulate Plus")
+        check(not errs, f"JS errors: {errs}")
+    finally:
+        await ctx.close()
+
+
+@test
+async def app_id_for_deletion_requests(b):
+    ctx, page, errs = await open_app(b, PURCHASES)
+    try:
+        await tick(page, 4)
+        await settings_page(page, "privacy")
+        app_id = (await page.inner_text('#sheet .app-id')).strip()
+        check(app_id == "$RCAnonymousID:test123", f"the privacy page does not show the app's ID: {app_id}")
+        await page.click('#sheet [data-act="copy-app-id"]'); await settle(page, 0.3, 4)
+        t = await page.inner_text("#toast")
+        check("הועתק" in t or app_id in t, f"copying the ID gave no feedback: {t}")
+        check(not errs, f"JS errors: {errs}")
+    finally:
+        await ctx.close()
+
+
 # ---------------------------------------------------------------- runner
 
 async def main():

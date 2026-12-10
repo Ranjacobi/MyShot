@@ -87,6 +87,10 @@ Google Play charges the price, so a coupon cannot change it by itself. Instead, 
 2. Set the admin password once: `cd proxy && npx wrangler secret put ADMIN_TOKEN`, then deploy. Open `https://<your-worker>/admin`, sign in with that password, and create coupons: the code, the offer it opens, the plan, what the user sees (for example "20% off the first year"), an expiry date, a usage limit, and on or off.
 3. In the app, the Plus screen has **I have a coupon code**. The server checks the code (active, not expired, not used up, not used before by this user) and returns the offer; the app shows the discounted price and buys that offer. After the purchase the use is counted.
 
+**Access codes (free Plus):** a code can also be of the *free access* type, set in the admin page with a number of days (0 means forever). Entering it shows **Activate code** instead of a purchase; the server asks RevenueCat to grant the `plus` entitlement until the end date (no payment, no renewal), once per user. Use it for Google Play reviewers, testers, friends or a clinic. Development builds accept the sample code `DEMOPLUS`.
+
+**Google Play review (Sign in details):** answer **Yes** (the app has a subscription tier), and give the reviewers an access code, for example `PLAYREVIEW` (free access, 30 days, a usage limit of about 50), with these instructions: no sign-in is needed; open Settings → the MyShot Plus card → *I have a coupon code* → enter the code → *Activate code*. The code must exist on the server before you submit for review.
+
 **Control:** extend or shorten the expiry, turn a coupon off or on, change its usage limit, or **lower the discount by pointing the code at a smaller offer** (for example from `c50` to `c20`) — changes apply to the next person who enters the code. People who already subscribed with a coupon keep the price Google Play gave them. Development builds accept the sample code `DEMO20` to show how a coupon looks. For free access only (no percentage), Google Play's own promo codes are another option: they give a free trial period and are redeemed in Google Play.
 
 ### Setting it up
@@ -109,6 +113,10 @@ Google Play charges the price, so a coupon cannot change it by itself. Instead, 
 5. **Test the purchase.** In Play Console → Settings → License testing, add your Gmail address, install the app from the internal testing link, and buy: test purchases are free and renew quickly. Check that Plus opens the features, that *Restore purchase* works, and that cancelling in Google Play keeps access until the end of the period.
 
 Before publishing, the store listing needs a privacy policy and subscription terms; the paywall already states that the subscription renews automatically and can be cancelled anytime in Google Play.
+
+## Privacy policy and terms
+
+Google Play needs a public privacy policy link, both in the store listing and inside the app. The pages are in `legal/` (`index.html`, `privacy.html`, `terms.html`, in English and Hebrew), written to match what the app actually does. The repository is private, so host them from a separate **public** repository named `myshot-legal` with GitHub Pages; the addresses are then `https://ranjacobi.github.io/myshot-legal/privacy.html` and `.../terms.html`, which the app already links to from Settings, About and the Plus screen. Before uploading, replace `YOUR_EMAIL@example.com` with your contact email. If you host them elsewhere, set `MYSHOT_PRIVACY_URL` and `MYSHOT_TERMS_URL` in `www/plus-config.js`.
 
 ## Language
 
@@ -184,7 +192,7 @@ Never commit the release keystore; `.gitignore` already excludes `*.jks`. The pa
 
 ## Automated checks
 
-Every push first runs `tests/run_tests.py` in GitHub Actions (the **test** job): the app loads in headless Chromium with the Android plugins, AI providers and Google Drive mocked, and 44 checks cover reminders and discreet notifications, logging a dose from a notification (and the duplicate-dose guard), the back button, backup and restore, receipt and meal recognition, the model list and fallback, supplement scanning and its safety rules, the meal-to-supplement prompt, the app lock with a PIN and with fingerprint, the settings pages, the first-launch restore (Drive, a file, or starting fresh) and the lock offer, the first-launch tour, coupons, MyShot Plus (the paywall, buying and restoring, the locked features, MyShot AI and its free quota, and development builds staying open), the English, Russian, Spanish and French interfaces (no Hebrew left on any screen, the phone's language on a new install, switching back and forth, the guide and the PDF report), training and steps, Drive backup and retention, and layout at 360 px. **The APK is built only if every check passes**, so an update that breaks something never reaches the phone.
+Every push first runs `tests/run_tests.py` in GitHub Actions (the **test** job): the app loads in headless Chromium with the Android plugins, AI providers and Google Drive mocked, and 47 checks cover reminders and discreet notifications, logging a dose from a notification (and the duplicate-dose guard), the back button, backup and restore, receipt and meal recognition, the model list and fallback, supplement scanning and its safety rules, the meal-to-supplement prompt, the app lock with a PIN and with fingerprint, the settings pages, the first-launch restore (Drive, a file, or starting fresh) and the lock offer, the first-launch tour, coupons, MyShot Plus (the paywall, buying and restoring, the locked features, MyShot AI and its free quota, and development builds staying open), the English, Russian, Spanish and French interfaces (no Hebrew left on any screen, the phone's language on a new install, switching back and forth, the guide and the PDF report), training and steps, Drive backup and retention, and layout at 360 px. **The APK is built only if every check passes**, so an update that breaks something never reaches the phone.
 
 To run them on your computer: `python3 -m pip install playwright && python3 -m playwright install chromium && python3 tests/run_tests.py`
 
